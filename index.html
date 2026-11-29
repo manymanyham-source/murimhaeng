@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="murim-build" content="20261128a">
+<html lang="ko"><head><meta charset="utf-8"><meta name="murim-build" content="20261129a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>무림행</title>
 <meta name="theme-color" content="#E2DED3">
@@ -1379,6 +1379,10 @@ select,input[type=number],input[type=text],input:not([type]),textarea{border-rad
 /* 도감: 누르면 나는 곳 */
 .dex .dx.tap{cursor:pointer}.dex .dx.tap.on{grid-column:1/-1;outline:1px solid var(--ink)}
 .dex .dx .dxw{display:block;font-style:normal;font-size:.86em;line-height:1.5;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);opacity:.9}
+
+/* 소집령 */
+.sumbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;padding:8px 10px;border:1px dashed var(--line);background:var(--card)}
+.sumbox>b{font-family:"Song Myung",serif;font-weight:400;color:var(--seal)}.sumbox>span{font-size:12px;opacity:.85;flex:1 1 180px}
 </style>
 
 <div class="wrap">
@@ -1728,7 +1732,7 @@ const dcFor=r=>10+2*r;
 const TIER=["대성공","성공","미흡"];
 const ITEMS={stone:["강화석","장비 강화 재료"],herb:["약초","선물 · 회복"],wine:["화주","선물"],trinket:["장신구","선물"],clue:["비급 단서","50개로 다른 문파 무공을 익힌다"],
   zhuye:["죽엽청","선물 · 맑은 술"],nuer:["여아홍","선물 · 귀한 술"],hyang:["향낭","선물 · 향주머니"],binyeo:["옥비녀","선물 · 귀한 장신구"],
-  longjing:["용정차","마시면 다음 이동 시간 -20%"],dahong:["대홍포","귀한 바위차. 마시면 다음 먼 길(두 구간 이상) 이동 시간 -40%"],puer:["보이차","마시면 다음 수련 경험치 +15%"],
+  sojip:["소집패","무리를 내가 있는 곳으로 부른다 · 하루 첫 소집령 뒤부터 한 장씩 든다"],longjing:["용정차","마시면 다음 이동 시간 -20%"],dahong:["대홍포","귀한 바위차. 마시면 다음 먼 길(두 구간 이상) 이동 시간 -40%"],puer:["보이차","마시면 다음 수련 경험치 +15%"],
   mandu:["만두","먹으면 다음 사건 현장 조사 판정 +2"],milbong:["꿀막대","일일절 과자 · 먹으면 1시간 동안 경험치 +11%"],dongpo:["동파육","먹으면 다음 소굴·관문 싸움이 끝날 때까지 공격 +15%"],samgye:["삼계탕","먹으면 다음 소굴·관문 싸움이 끝날 때까지 체력 +20%"],
   tteokguk:["떡국","설날 음식 · 먹으면 다음 수련 경험치 +15%"],surichwi:["수리취떡","단오 음식 · 먹으면 다음 소굴·관문 싸움이 끝날 때까지 공격 +15%"],songpyeon:["송편","추석 음식 · 먹으면 다음 사건 현장 조사 판정 +2"],patjuk:["팥죽","동지 음식 · 먹으면 다음 소굴·관문 싸움이 끝날 때까지 체력 +20%"],
   yukpo:["육포","사냥 요리 · 먹으면 다음 이동 시간 -20%"],kkmandu:["꿩만두","사냥 요리 · 먹으면 다음 사건 현장 조사 판정 +2"],tonggui:["멧돼지 통구이","사냥 요리 · 먹으면 다음 소굴·관문 싸움 공격 +15%"],jeongol:["사슴 전골","사냥 요리 · 먹으면 다음 소굴·관문 싸움 체력 +20%"],
@@ -1823,7 +1827,7 @@ const hrs=x=>x%1?`${Math.floor(x)}시간 ${Math.round(x%1*60)}분`:`${x}시간`;
 
 function normalize(h){
   if(!h) return h;
-  h.loc=h.loc||"henan"; h.items=Object.assign({stone:0,herb:0,wine:0,trinket:0,clue:0,mandu:0,dongpo:0,samgye:0,zhuye:0,nuer:0,hyang:0,binyeo:0,longjing:0,puer:0},h.items||{});
+  h.loc=h.loc||"henan"; h.items=Object.assign({stone:0,herb:0,wine:0,trinket:0,clue:0,mandu:0,dongpo:0,samgye:0,zhuye:0,nuer:0,hyang:0,binyeo:0,longjing:0,puer:0,sojip:0},h.items||{});
   h.bag=h.bag||[]; if(!h.gear){const sp=SECT_SPEC[h.sect]||"dps";h.gear={weapon:makeItem("weapon",0,sp),armor:makeItem("armor",0,sp),acc:null};if(h.sect==="akga")h.gear.weapon.name=`${GRADE[0]} 장창`}
   /* 남궁이 잠시 창을 쓰던 때 받은 물건 이름을 검으로 되돌린다 */
   for(const it of [h.gear?.weapon,...(h.bag||[])]){if(!it)continue;if(it.name==="제왕창")it.name="제왕검";if(it.name==="천뢰중창")it.name="천뢰중검";if(h.sect==="namgung"&&it.name==="무명 장창")it.name="무명 장검"}
@@ -2520,7 +2524,7 @@ function raidTab(){
       if(op)return `<div class="wall" style="margin:10px 0"><p>${josa(esc(heroById(op.members[0])?.name||"무리"),"이")} ${op.status==="invite"?`이미 소굴 초대를 보냈다. 위의 초대로 들어가자.${(op.invitees||[]).includes(myId())?"":" (나는 초대 명단에 없다. 무리장에게 다시 불러 달라고 하자.)"}`:"무리와 소굴 안에 있다. 이번에는 함께 들어갈 수 없다."}</p></div>`;
       const away=ms.filter(o=>o.loc!==B.region||o.travel);
       return `<div class="wall" style="margin:10px 0"><p>무리 ${ms.map(o=>`<b>${esc(o.name)}</b>`).join(", ")}${pj(ms[ms.length-1]?.name||"","와")} 함께 들어갈 수 있다. ${ms.length+1>=RAID_MIN?`나까지 ${ms.length+1}명이면 호신강기가 깨진다.`:`지금 무리는 나까지 ${ms.length+1}명이라 피해가 ${Math.round(raidAura(ms.length+1)*100)}%만 스며든다. ${RAID_MIN}명을 채우자.`} 빈자리는 NPC가 채운다. 갈림길과 방은 먼저 누르는 사람이 고르고, 보스방에서는 각자 고른다.${away.length?` (${away.map(o=>`${esc(o.name)}: ${o.travel?"길 위":REGIONS[o.loc]?.n}`).join(", ")} — ${josa(REGIONS[B.region].n,"로")} 와야 함께 들어갈 수 있다.)`:""}</p>
-      <div class="row"><button class="btn sealb" type="button" id="coInvite" ${a||triesUsed>=tMax?"disabled":""}>무리와 함께 들어간다</button>${away.length?`<button class="btn ghost" type="button" id="callRaid">무리에게 토벌 가자고 알리기</button>`:""}</div></div>`})()}
+      <div class="row"><button class="btn sealb" type="button" id="coInvite" ${a||triesUsed>=tMax?"disabled":""}>무리와 함께 들어간다</button>${away.length?`<button class="btn ghost" type="button" id="callRaid">무리에게 토벌 가자고 알리기</button>`:""}</div>${away.length&&me.loc===B.region?sumBox(me):""}</div>`})()}
     <div class="wall occ" style="margin:10px 0"><p style="margin:0"><b>호신강기</b> · 혼자 들어가면 보스에게 준 피해가 <b>${Math.round(raidAura(1)*100)}%</b>만 스며든다. 무리 ${RAID_MIN}명 이상이 함께 들어가야 제대로 깎인다. (방에서 얻는 경험치와 물건은 그대로다)</p></div>
     <div class="row" style="margin-top:10px"><button class="btn ${realMates().length?"ghost":"solid"}" id="chalBtn" type="button" ${a||triesUsed>=tMax?"disabled":""}>혼자 소굴에 들어간다 · 오늘 ${Math.max(0,tMax-triesUsed)}/${tMax}</button>
     ${a?`<span class="note" style="margin:0">${busyText[a]} 들어갈 수 없다.</span>`:triesUsed>=tMax?`<span class="note" style="margin:0">오늘은 다 들어갔다. 자정에 다시 채워진다.</span><button class="btn sm" type="button" id="raidBuy" ${(h.silver||0)<raidBuyCost(h)?"disabled":""}>입장패 · 한 번 더 · ${silverTxt(raidBuyCost(h))}</button><span class="note" style="margin:0">살수록 값이 두 배</span>`:""}</div>`}
@@ -2891,7 +2895,7 @@ function gateRoomView(r){
       ${party.some(x=>x.player&&x.sm&&Math.abs(x.sm-1)>.005)?`<p class="note" style="margin:4px 0 0">관문·소굴 전투에서는 문파와 역할마다 공격에 보정이 붙는다 (문파끼리 고르게 맞추려는 것). 인물 탭 공격과 다른 건 그래서다. 체력·방어는 그대로다.</p>`:""}
       ${roles.length>1?`<div class="chips" style="margin-top:10px">${roles.map(rr=>`<label class="chip"><input type="radio" name="grole" value="${rr}" id="gr-${rr}" ${(mineA.role||roles[0])===rr?"checked":""}><span>${ROLE_N[rr]}로 서기</span></label>`).join("")}</div>`:""}
       <p class="note">8막 동안 싸운다. 매 막 전조를 보고 각자 행동을 고른다. 모두 고르면 바로 진행되고, 90초가 지나면 안 고른 사람은 자동으로 움직인다.</p>
-      ${isOwner2?`<div class="row" style="margin-top:10px">${realMates().length?`<button class="btn ghost" type="button" data-callgate="party">무리에게 도움 청하기</button>`:""}<button class="btn ghost" type="button" data-callgate="all">모두에게 도움 청하기</button></div>`:""}
+      ${isOwner2?`<div class="row" style="margin-top:10px">${realMates().length?`<button class="btn ghost" type="button" data-callgate="party">무리에게 도움 청하기</button>`:""}<button class="btn ghost" type="button" data-callgate="all">모두에게 도움 청하기</button></div>${sumBox(me)}`:""}
       ${(()=>{const c=roomMembers(r).length,g=GATES[r.realm];return c<GATE_MIN?`<div class="wall occ" style="margin-top:10px"><p style="margin:0"><b>호신강기</b> · 사람 ${GATE_MIN}명이 모여야 ${josa(g.sn,"의")} 강기가 깨진다. 지금은 ${c}명이라 피해가 <b>${Math.round(gateAura(c)*100)}%</b>만 스며든다. 이대로는 이기기 어렵다.</p></div>`:`<p class="note" style="margin-top:10px">사람 ${c}명이 모였다. ${josa(g.sn,"의")} 호신강기가 깨진다. 보스의 체력과 공격은 들어온 사람들의 힘에 맞춰 정해진다.</p>`})()}
       <div class="row" style="margin-top:10px">${isOwner2?`<button class="btn sealb" id="startGateBtn" type="button">싸움을 시작한다</button>`:`<span class="note" style="margin:0">${josa(esc(r.ownerName),"이")} 시작하기를 기다리는 중…</span>`}
       <button class="btn ghost" id="leaveGateBtn" type="button">${isOwner2?"관문 닫기":"빠지기"}</button></div></div></section>`}
@@ -3013,7 +3017,7 @@ function partyBox(){
   const cur=p.length?`<div class="party">${p.map((id,i)=>{const o=heroById(id);return `<div class="pm2">${face(id,o?.sect,"sm")}<div><b>${nm(id)}${i===0?" · 무리장":""}</b><span>${SECTS[o?.sect]?.n||""} · ${o?.travel?"길 위":REGIONS[o?.loc]?.n||""}</span></div>${lead&&i>0?`<button class="btn sm ghost" type="button" data-pkick="${id}">내보내기</button>`:""}</div>`}).join("")}</div>
       <p class="note">무리장이 길을 떠나면 같은 곳에 있는 무리원의 강호 탭에 따라갈지 묻는다(무리장이 길 위에 있는 동안). 같은 사건을 함께 맡으면 동행으로 함께 적히고, 무리끼리 쌓는 인연 +50%. 토벌 소굴에도 무리를 불러 함께 들어갈 수 있다.</p>`
     :`<p class="note">아직 무리가 없다. 아래 사람들 중에서 <b>무리로 부르기</b>를 누르면 내가 무리장이 된다. 최대 ${PARTY_MAX}명.</p>`;
-  return `<section><div class="label">무리 · ${p.length||1}/${PARTY_MAX}</div>${callBox}${cur}
+  return `<section><div class="label">무리 · ${p.length||1}/${PARTY_MAX}</div>${callBox}${cur}${p.length>1?sumBox(me):""}
     ${pend.length?`<p class="note">부르는 중: ${pend.map(nm).join(", ")}</p>`:""}
     ${me.party?`<button class="btn sm ghost" type="button" id="partyLeave">${lead?"무리 흩기":"무리에서 나오기"}</button>`:""}</section>`;
 }
@@ -3331,6 +3335,32 @@ function bindMail(){
 /* ───────── 알림: 무리에게 "같이 가자 / 토벌 가자 / 관문 도와줘" 부르기 + 모든 소식 모아 보기 ─────────
    부르기는 보내는 사람 자기 기록 h.calls 에만 남긴다. 받는 사람은 남의 기록을 읽어 알림으로 만든다. */
 const CALL_TTL=3*3600e3, CALL_N={go:"같이 가자",raid:"토벌 가자",gate:"관문 도움 요청"};
+/* 소집령: 내가 있는 곳으로 무리를 부른다. 응한 사람은 어디서든 30분 안에 도착한다. 하루 한 번 무료, 그 뒤로는 소집패 */
+const SUM_MS=2*3600e3,SUM_HRS=.5;
+const sumFree=h=>!(h.sumDay?.day===dayKey()&&h.sumDay.n>0);
+const sumLive=h=>(h.calls||[]).find(c=>c.k==="sum"&&Date.now()-c.t<SUM_MS&&c.reg===h.loc&&!h.travel);
+function sumIssue(){const h=structuredClone(me),mates=realMates().map(o=>o._id),now=Date.now();
+  if(!mates.length){toast("같은 무리에 사람이 있어야 합니다.");return}
+  if(h.travel){toast("길 위에서는 소집령을 내릴 수 없다.");return}
+  if(sumLive(h)){toast("이미 이곳에 소집령이 걸려 있다.");return}
+  const free=sumFree(h);if(!free){if(!((h.items||{}).sojip>0)){toast("오늘 무료 소집령은 썼다. 객잔에서 소집패를 사 오자.");return}h.items.sojip--}
+  h.sumDay={day:dayKey(),n:(h.sumDay?.day===dayKey()?h.sumDay.n:0)+1};
+  h.calls=[{id:now.toString(36),k:"sum",to:mates,t:now,reg:h.loc},...(h.calls||[]).filter(c=>now-c.t<CALL_TTL&&c.k!=="sum")].slice(0,8);
+  addLog(h,`${REGIONS[h.loc].n}에서 무리에게 소집령을 내렸다.${free?"":" (소집패 1개)"}`);save(h);toast("소집령을 내렸습니다. 응한 무리원은 30분 안에 도착합니다.")}
+function sumAnswer(who,id){const o=heroById(who),c=(o?.calls||[]).find(x=>x.id===id&&x.k==="sum");
+  if(!c||Date.now()-c.t>SUM_MS||o.travel||o.loc!==c.reg){toast("소집령이 이미 풀렸다.");return}
+  const h=structuredClone(me),to=c.reg,R=REGIONS[to],a=activity(h);
+  if(h.loc===to&&!h.travel){toast("이미 그곳에 있다.");return}
+  if(a&&a!=="travel"){toast(`${busyText[a]} 소집에 응할 수 없습니다.`);return}
+  if(R.minRealm&&h.realm<R.minRealm){toast(`${josa(R.n,"은")} ${REALMS[R.minRealm].n} 이상만 들어갈 수 있습니다.`);return}
+  const from=h.loc,rt=route(from,to,h),via=isFinite(rt.hours)&&rt.path[0]===from?rt.path:[from,to];
+  const norm=isFinite(rt.hours)?hrsFor(h,rt.hours,to):SUM_HRS,hrs=Math.min(norm,SUM_HRS),now=Date.now(),legT=via.map((_,i)=>now+i/(via.length-1)*hrs*3600e3);
+  const was=h.travel;h.travel={from,to,start:now,end:legT[legT.length-1],via,legT,ev:[],v2:1,summon:id};dest=null;
+  addLog(h,`${josa(o.name,"의")} 소집령을 받고 ${was?"길을 틀어 ":""}${josa(R.n,"로")} 서둘러 달려간다. (${Math.max(1,Math.round(hrs*60))}분)`);save(h);toast(`${R.n}까지 ${Math.max(1,Math.round(hrs*60))}분이면 닿는다.`)}
+function sumBox(h){if(!realMates().length||h.travel)return "";const live=sumLive(h),free=sumFree(h),n=(h.items||{}).sojip||0;
+  if(live){const come=realMates().filter(o=>o.travel?.summon===live.id).length,here=realMates().filter(o=>!o.travel&&o.loc===h.loc).length;
+    return `<div class="sumbox"><b>召 소집령</b><span>${REGIONS[h.loc].n}에 소집령이 걸려 있다 · 오는 중 ${come}명 · 이미 와 있는 무리 ${here}명 · <span data-suntil="${live.t+SUM_MS}"></span> 뒤 풀린다</span></div>`}
+  return `<div class="sumbox"><button class="btn sm sealb" type="button" id="sumBtn" ${!free&&!n?"disabled":""}>召 소집령 내리기</button><span>${free?"오늘 한 번 무료":`소집패 1개 · 가진 것 ${n}개`} · 응한 무리원은 어디서든 30분 안에 ${REGIONS[h.loc].n}에 닿는다</span></div>`}
 function sendCall(k,data,toAll){
   const h=structuredClone(me),now=Date.now(),mates=realMates().map(o=>o._id);
   const to=toAll?["*"]:mates;if(!to.length){toast("같은 무리에 사람이 있어야 합니다.");return}
@@ -3344,6 +3374,8 @@ function alarmsForMe(){
     for(const c of o.calls||[]){if(now-c.t>CALL_TTL||!(c.to||[]).some(x=>x===me_||x==="*"))continue;
       if(c.k==="go"){const R=REGIONS[c.reg];if(!R||me.loc===c.reg)continue;
         out.push({key:"c"+o._id+c.id,t:c.t,who:o._id,icon:"行",text:`${josa(esc(o.name),"이")} <b>${R.n}</b>로 같이 가자고 한다.`,btn:[["함께 떠난다",`data-ago="${c.reg}" data-awith="${o._id}"`]]})}
+      if(c.k==="sum"){const R=REGIONS[c.reg];if(!R||now-c.t>SUM_MS||o.travel||o.loc!==c.reg||me.travel?.summon===c.id||(me.loc===c.reg&&!me.travel))continue;
+        out.push({key:"c"+o._id+c.id,t:c.t,who:o._id,icon:"召",text:`${josa(esc(o.name),"이")} <b>${R.n}</b>에서 <b>소집령</b>을 내렸다. 응하면 30분 안에 닿는다.`,btn:[["소집에 응한다",`data-asum="${o._id}|${c.id}"`]]})}
       if(c.k==="raid"){const R=REGIONS[c.reg];out.push({key:"c"+o._id+c.id,t:c.t,who:o._id,icon:"討",text:`${josa(esc(o.name),"이")} ${R?`<b>${R.n}</b>의 `:""}<b>${esc(c.boss||"보스")}</b> 토벌을 같이 가자고 한다.`,btn:[["토벌 탭 보기",`data-atab="raid"`]]})}
       if(c.k==="gate"){const r=gateRooms[c.room];if(!r||r.status!=="lobby")continue;const G=GATES[r.realm];
         out.push({key:"c"+o._id+c.id,t:c.t,who:o._id,icon:"關",text:`${josa(esc(o.name),"이")} <b>${G.title}</b>(${REGIONS[G.region].n} · ${G.boss})에 도우미를 청한다.`,btn:[["도우미로 합류",`data-join="${c.room}"`],["관문 탭 보기",`data-atab="gate"`]]})}}}
@@ -3391,6 +3423,8 @@ function bindAlarm(){
   document.querySelectorAll("[data-atab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.atab;try{localStorage.setItem("murim-tab",tab)}catch(e){}render()}));
   document.querySelectorAll("[data-cojoin]").forEach(b=>b.addEventListener("click",async()=>{await coJoin(b.dataset.cojoin);tab="raid";render()}));
   document.querySelectorAll("[data-callgo]").forEach(b=>b.addEventListener("click",()=>sendCall("go",{reg:b.dataset.callgo})));
+  document.querySelectorAll("[data-asum]").forEach(b=>b.addEventListener("click",()=>{const [w,i]=b.dataset.asum.split("|");sumAnswer(w,i);tab="world";render()}));
+  on("#sumBtn",sumIssue);
   on("#callRaid",()=>{const B=bossFor(periodNow());sendCall("raid",{reg:B.region,boss:B.n})});
   document.querySelectorAll("[data-callgate]").forEach(b=>b.addEventListener("click",()=>{const r=myRoom();if(r)sendCall("gate",{room:r.id},b.dataset.callgate==="all")}));
   on("#notifyBtn",askNotify);
@@ -3814,14 +3848,14 @@ const shopHead=(k,label)=>`<button type="button" class="shoph" data-shop="${k}" 
 /* 객잔: 어느 지역에서나 선물용 물건을 산다 */
 /* 대홍포: 먼 길(두 구간 이상)에만 듣는 비싼 차. 바로 옆 지역으로 갈 때는 쓰이지 않고 남는다 */
 const FAR_TEA=.4,farTea=(h,legs)=>legs>=2&&h?.buff?.far?1-FAR_TEA:1;
-const INN={mandu:12,dongpo:40,samgye:35,longjing:20,dahong:1000,puer:20,herb:15,wine:25,zhuye:35,hyang:40,trinket:40,nuer:55,binyeo:65};
+const INN={sojip:300,mandu:12,dongpo:40,samgye:35,longjing:20,dahong:1000,puer:20,herb:15,wine:25,zhuye:35,hyang:40,trinket:40,nuer:55,binyeo:65};
 /* 내 문파 근거지의 객잔은 15% 싸게 판다 */
 const atHome=h=>!h.travel&&(REGION_SECTS[h.loc]||[]).includes(h.sect);
 const priceTags=h=>[happenHere("market",h?.loc)&&!h?.travel?`<span class="disc">장날 30% 싸게</span>`:"",occupied(h?.loc)&&!h?.travel?`<span class="disc up">마교 점령 50% 비싸게</span>`:"",festival(h?.loc)&&!h?.travel?`<span class="disc">해방 축제 20% 싸게</span>`:""].filter(Boolean).map(x=>" · "+x).join("");
 const mkt=h=>h?.travel?1:(happenHere("market",h?.loc)?.7:1)*(occupied(h?.loc)?1.5:festival(h?.loc)?.8:1);
 const innPrice=(h,k)=>Math.round(INN[k]*(atHome(h)?.85:1)*mkt(h));
 function innBuy(k){const h=structuredClone(me),p=INN[k]&&innPrice(h,k);if(!p||h.travel)return;if((h.silver||0)<p){toast(`은자가 ${p-(h.silver||0)}냥 모자랍니다.`);return}
-  h.silver-=p;h.items[k]++;addLog(h,`객잔에서 ${josa(ITEMS[k][0],"을")} 샀다. (${silverTxt(p)})`);save(h);toast(`${ITEMS[k][0]} +1 · ${silverTxt(h.silver)} 남음`)}
+  h.silver-=p;h.items[k]=(h.items[k]||0)+1;addLog(h,`객잔에서 ${josa(ITEMS[k][0],"을")} 샀다. (${silverTxt(p)})`);save(h);toast(`${ITEMS[k][0]} +1 · ${silverTxt(h.silver)} 남음`)}
 /* ───────── 가게·자연·침공 머리 도트 그림 (128×40) ─────────
    작은 점판에 직접 찍고, 4배로 키운 그림(PNG)으로 바꿔 한 번만 만든다. 화면 크기가 어떻든 점이 고르게 보인다 */
 const PXS_W=128,PXS_H=40,PXS_UP=6,pxsCache={};
@@ -4453,7 +4487,10 @@ const fishBought=h=>h.fishBuy?.day===dayKey()?h.fishBuy.n:0,fishBuyCost=h=>Math.
 /* 산 미끼는 따로 센다(left). 예전에는 '기본 횟수+산 횟수'로 셌는데, 대풍어 지역에서 더 던진 뒤 다른 곳으로 가면
    기본 횟수가 줄어 산 미끼가 사라지는 일이 있었다 */
 const fishBuyLeft=h=>h.fishBuy?.day!==dayKey()?0:h.fishBuy.left??Math.max(0,fishBase(h)+h.fishBuy.n-fishUsed(h));
-const fishLeft=h=>Math.max(0,fishBase(h)-fishUsed(h))+fishBuyLeft(h);
+/* 산 미끼로 던진 횟수는 기본 횟수에서 빼지 않는다: 강남에서 미끼를 사 쓰고 대풍어 지역에 가도 +2를 온전히 받는다 */
+const fishBuyUsed=h=>h.fishBuy?.day!==dayKey()?0:Math.max(0,(h.fishBuy.n||0)-fishBuyLeft(h));
+const fishBaseUsed=h=>Math.max(0,fishUsed(h)-fishBuyUsed(h));
+const fishLeft=h=>Math.max(0,fishBase(h)-fishBaseUsed(h))+fishBuyLeft(h);
 const fishCasts=h=>fishUsed(h)+fishLeft(h);
 function fishBuy(){const h=structuredClone(me),c=fishBuyCost(h);if(fishLeft(h)>0||fishState)return;if((h.silver||0)<c){toast(`은자가 모자라다. (${silverTxt(c)})`);return}
   h.silver-=c;h.fishBuy={day:dayKey(),n:fishBought(h)+1,left:fishBuyLeft(h)+1};addLog(h,`객잔에서 미끼를 더 샀다. (${silverTxt(c)})`);save(h);toast(`미끼를 샀다 · 한 번 더 던질 수 있다 (${silverTxt(c)})`)}
@@ -4466,7 +4503,7 @@ function fishRoll(h){const t=fishTable(h),tot=t.reduce((a,x)=>a+x[1],0);let r=Ma
 function fishCast(){const h=me;if(h.travel){toast("길 위에서는 낚시할 수 없다.");return}if(fishLeft(h)<=0){toast("오늘은 더 던질 수 없다.");return}if(fishState)return;
   fishState={phase:"wait"};render();clearTimeout(fishTimer);fishTimer=setTimeout(()=>{fishState={phase:"bite",t:Date.now()};render();fishTimer=setTimeout(()=>fishPull(true),1500)},2000+Math.random()*5000)}
 function fishPull(late){clearTimeout(fishTimer);if(!fishState)return;const ph=fishState.phase,h=structuredClone(me);fishState=null;
-  const extra=fishUsed(h)>=fishBase(h);if(extra&&h.fishBuy?.day===dayKey())h.fishBuy={...h.fishBuy,left:Math.max(0,fishBuyLeft(h)-1)};h.fishDay={day:dayKey(),n:fishUsed(h)+1};if(h.buff?.bait){h.buff.bait--;if(h.buff.bait<=0)delete h.buff.bait}
+  const extra=fishBaseUsed(h)>=fishBase(h);if(extra&&h.fishBuy?.day===dayKey())h.fishBuy={...h.fishBuy,left:Math.max(0,fishBuyLeft(h)-1)};h.fishDay={day:dayKey(),n:fishUsed(h)+1};if(h.buff?.bait){h.buff.bait--;if(h.buff.bait<=0)delete h.buff.bait}
   if(ph!=="bite"||late){const msg=ph==="wait"?"너무 일찍 챘다. 고기가 놀라 달아났다.":"입질을 놓쳤다. 미끼만 사라졌다.";bump(h,"fishMiss");fishLast={ok:false,text:msg};save(h);return}
   if(extra&&Math.random()<FISH_SNAP){bump(h,"fishMiss");fishLast={ok:false,text:"묵직하게 걸렸는데… 산 미끼가 시원찮았는지 줄이 툭 끊어졌다."};save(h);return}
   const k=fishRoll(h);let text;
@@ -4495,7 +4532,7 @@ function fishBox(h,inner){if(h.travel)return "";const used=fishUsed(h),max=fishC
   const f=h.fish||{},bag=Object.entries(f).filter(([,v])=>v>0).map(([k,v])=>`${fishName(k)} ${v}`).join(" · ");
   const stage=fishState?.phase==="wait"?`<div class="fishpond wait"><span>찌가 고요히 떠 있다…</span></div><button class="btn" type="button" id="fishPull">챈다!</button>`
     :fishState?.phase==="bite"?`<div class="fishpond bite"><span>찌가 쑥 들어갔다! 입질이다!</span></div><button class="btn sealb" type="button" id="fishPull">챈다!</button>`
-    :`<div class="fishpond"><span>${fishLast?esc(fishLast.text):"물결이 잔잔하다."}</span></div>${left>0?`<button class="btn sealb" type="button" id="fishCast">${fishUsed(h)>=fishBase(h)?"산 미끼로 던진다":"낚싯대를 던진다"}</button>`:`<button class="btn" type="button" id="fishBuy" ${(h.silver||0)<fishBuyCost(h)?"disabled":""}>미끼 더 사기 · ${silverTxt(fishBuyCost(h))}</button><p class="note" style="margin:6px 0 0">오늘 횟수를 다 썼다. 산 미끼는 30% 확률로 줄이 끊긴다. 살 때마다 값이 두 배가 되고 자정에 처음 값으로 돌아간다.</p>`}`;
+    :`<div class="fishpond"><span>${fishLast?esc(fishLast.text):"물결이 잔잔하다."}</span></div>${left>0?`<button class="btn sealb" type="button" id="fishCast">${fishBaseUsed(h)>=fishBase(h)?"산 미끼로 던진다":"낚싯대를 던진다"}</button>`:`<button class="btn" type="button" id="fishBuy" ${(h.silver||0)<fishBuyCost(h)?"disabled":""}>미끼 더 사기 · ${silverTxt(fishBuyCost(h))}</button><p class="note" style="margin:6px 0 0">오늘 횟수를 다 썼다. 산 미끼는 30% 확률로 줄이 끊긴다. 살 때마다 값이 두 배가 되고 자정에 처음 값으로 돌아간다.</p>`}`;
   return `${inner?"":`<div class="shop">${head}`}${stage}
     <p class="note">오늘 ${REGIONS[h.loc].n} 날씨는 <b>${W.n}</b> · ${W.tip}.${ex.length?` 이 지역에서만: ${ex.map(k=>h.fdex?.[k]?fishName(k):"???").join(", ")}.`:""} 찌가 쑥 들어가면 1.5초 안에 챈다. 너무 일찍 채도, 늦어도 놓친다.</p>
     <div class="row" style="margin-top:6px"><span class="note" style="margin:0;flex:1">어망: ${bag||"비었다"}</span><button class="btn sm ghost" type="button" id="fishSellT">${fishSellOpen?"팔기 접기":"물고기 팔기"}</button></div>${fishSellOpen?fishSellBox(h):""}
