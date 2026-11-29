@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="murim-build" content="20261129b">
+<html lang="ko"><head><meta charset="utf-8"><meta name="murim-build" content="20261130a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>무림행</title>
 <meta name="theme-color" content="#E2DED3">
@@ -1383,6 +1383,10 @@ select,input[type=number],input[type=text],input:not([type]),textarea{border-rad
 /* 소집령 */
 .sumbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 0;padding:8px 10px;border:1px dashed var(--line);background:var(--card)}
 .sumbox>b{font-family:"Song Myung",serif;font-weight:400;color:var(--seal)}.sumbox>span{font-size:12px;opacity:.85;flex:1 1 180px}
+
+/* 의뢰 바꾸기 */
+.qrow .qbtns{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.qrow .qswap{font-size:11px;padding:2px 8px;min-height:0}
 </style>
 
 <div class="wrap">
@@ -4199,6 +4203,15 @@ function rollQuests(h,from){from=from||h;const seed=(dayKey()*7919+[...String(my
   while(out.length<3&&pool.length){const q=pool.splice(Math.floor(R()*pool.length),1)[0];const need=q.need[0]+Math.floor(R()*(q.need[1]-q.need[0]+1));out.push({k:q.k,need,base:cnt(from,q.k),claimed:false})}
   return {day:dayKey(),list:out}}
 function ensureQuests(h,from){if(h.quests?.day!==dayKey())h.quests=rollQuests(h,from);if(h.qweek?.wk!==weekKey())h.qweek={wk:weekKey(),n:0,claimed:false};return h}
+/* 의뢰 바꾸기: 하루 첫 번은 무료, 두 번째 500냥, 세 번째부터 1000냥 */
+const qSwapCost=h=>{const n=h.quests?.swap||0;return n<1?0:n<2?500:1000};let qSwapAsk=-1;
+function swapQuest(i){const h=ensureQuests(structuredClone(me)),q=h.quests.list[i];if(!q||q.claimed||qProg(h,q)>=q.need)return;
+  const cost=qSwapCost(h);if(cost&&qSwapAsk!==i){qSwapAsk=i;render();return}qSwapAsk=-1;
+  if((h.silver||0)<cost){toast(`은자가 ${cost-(h.silver||0)}냥 모자랍니다.`);render();return}
+  const have=new Set(h.quests.list.map(x=>x.k)),pool=QPOOL.filter(x=>!have.has(x.k));if(!pool.length){toast("바꿀 만한 의뢰가 없다.");return}
+  const Q=pickOne(pool),need=Q.need[0]+Math.floor(Math.random()*(Q.need[1]-Q.need[0]+1)),old=QPOOL.find(x=>x.k===q.k);
+  h.silver-=cost;h.quests.list[i]={k:Q.k,need,base:cnt(h,Q.k),claimed:false};h.quests.swap=(h.quests.swap||0)+1;
+  addLog(h,`의뢰 「${old?.n||"의뢰"}」를 내려놓고 「${Q.n}」를 맡았다.${cost?` (${silverTxt(cost)})`:""}`);save(h);toast(`「${Q.n}」로 바꿨다${cost?` · ${silverTxt(cost)}`:""}`)}
 const qProg=(h,q)=>Math.min(q.need,Math.max(0,cnt(h,q.k)-q.base));
 function claimQuest(i){const h=ensureQuests(structuredClone(me)),q=h.quests.list[i];if(!q||q.claimed||qProg(h,q)<q.need)return;
   q.claimed=true;h.qweek.n++;const got=[silverTxt(addSilver(h,30+h.level))];h.items.stone+=2;got.push("강화석 +2");if(Math.random()<.35){h.items.clue++;got.push("비급 단서 +1")}
@@ -4383,14 +4396,15 @@ function bindGh(){on("#ghStart",ghStart);document.querySelectorAll("[data-mi]").
 
 function questBox(h){h=ensureQuests(structuredClone(h));const head=shopHead("quest",`의뢰판 · 오늘 ${h.quests.list.filter(q=>q.claimed).length}/3 · 이번 주 ${Math.min(h.qweek.n,QWEEK_NEED)}/${QWEEK_NEED}`);
   if(!shopOpen.quest)return `<section><div class="shop">${head}</div></section>`;
+  const sc=qSwapCost(h);
   const rows=h.quests.list.map((q,i)=>{const Q=QPOOL.find(x=>x.k===q.k),pr=qProg(h,q),ok=pr>=q.need;
     return `<div class="qrow ${q.claimed?"done":""}">${q.claimed?`<span class="qstamp">完</span>`:""}<div><b>${Q.n}</b><span>${Q.d(q.need)}</span><div class="qbar"><i style="width:${pr/q.need*100}%"></i></div></div>
-      ${q.claimed?`<em>받음</em>`:`<button class="btn sm ${ok?"sealb":""}" type="button" data-quest="${i}" ${ok?"":"disabled"}>${ok?"보상 받기":`${pr}/${q.need}`}</button>`}</div>`}).join("");
+      ${q.claimed?`<em>받음</em>`:`<span class="qbtns"><button class="btn sm ${ok?"sealb":""}" type="button" data-quest="${i}" ${ok?"":"disabled"}>${ok?"보상 받기":`${pr}/${q.need}`}</button>${ok?"":`<button class="btn sm ghost qswap" type="button" data-qswap="${i}">${qSwapAsk===i?`${sc}냥 내고 바꾼다`:`바꾸기${sc?` · ${sc}냥`:" · 무료"}`}</button>`}</span>`}</div>`}).join("");
   const wk=h.qweek,wok=wk.n>=QWEEK_NEED;
   return `<section><div class="shop">${head}<div class="scroll ${Date.now()-questOpenT<700?"unroll":""}"><div class="rod"></div><div class="paper"><div class="qlist">${rows}</div>
     <div class="qrow week ${wk.claimed?"done":""}">${wk.claimed?`<span class="qstamp">完</span>`:""}<div><b>무림맹의 주간 상자</b><span>이번 주 의뢰 ${QWEEK_NEED}건 · 은자 300냥, 강화석 10, 비급 단서 5, 장비 하나</span><div class="qbar"><i style="width:${Math.min(1,wk.n/QWEEK_NEED)*100}%"></i></div></div>
       ${wk.claimed?`<em>받음</em>`:`<button class="btn sm ${wok?"sealb":""}" type="button" id="qWeek" ${wok?"":"disabled"}>${wok?"상자 열기":`${wk.n}/${QWEEK_NEED}`}</button>`}</div>
-    <p class="qnote">의뢰는 자정마다 세 건씩 새로 붙고, 주간 상자는 월요일에 새로 시작한다. 의뢰가 붙은 뒤에 한 일만 센다.</p></div><div class="rod"></div></div></div></section>`}
+    <p class="qnote">의뢰는 하루 한 번 무료로 바꿀 수 있다. 두 번째는 500냥, 세 번째부터는 1000냥. 의뢰는 자정마다 세 건씩 새로 붙고, 주간 상자는 월요일에 새로 시작한다. 의뢰가 붙은 뒤에 한 일만 센다.</p></div><div class="rod"></div></div></div></section>`}
 
 /* ───────── 강호 돌발 사건: 하루 두 번, 정해진 때 저절로 터진다 (모두에게 똑같이 보인다) ───────── */
 const HAPPEN_T={
@@ -8032,7 +8046,7 @@ function bind(){
   on("#twEnter",twEnter);on("#twAuto",()=>twAct(null,true));on("#twLeave",twLeave);document.querySelectorAll("[data-twact]").forEach(b=>b.addEventListener("click",()=>twAct(b.dataset.twact,false)));
   document.querySelectorAll("[data-nem]").forEach(b=>b.addEventListener("click",()=>nemFight(b.dataset.nem==="1")));on("#postRe",reconsiderPost);
   document.querySelectorAll("[data-redon]").forEach(b=>b.addEventListener("click",()=>reDonate(b.dataset.redon)));on("#reScout",reScout);on("#reClaim",reClaim);
-  document.querySelectorAll("[data-quest]").forEach(b=>b.addEventListener("click",()=>claimQuest(+b.dataset.quest)));on("#qWeek",claimWeek);
+  document.querySelectorAll("[data-quest]").forEach(b=>b.addEventListener("click",()=>claimQuest(+b.dataset.quest)));document.querySelectorAll("[data-qswap]").forEach(b=>b.addEventListener("click",()=>swapQuest(+b.dataset.qswap)));on("#qWeek",claimWeek);
   document.querySelectorAll("[data-hdig]").forEach(b=>b.addEventListener("click",()=>happenDig(b.dataset.hdig)));
   document.querySelectorAll("[data-hduel]").forEach(b=>b.addEventListener("click",()=>happenDuel(b.dataset.hduel)));
   document.querySelectorAll("[data-hgo]").forEach(b=>b.addEventListener("click",()=>{dest=b.dataset.hgo;tab="world";render();try{document.querySelector(".region")?.scrollIntoView({block:"start"})}catch(e){}}));
