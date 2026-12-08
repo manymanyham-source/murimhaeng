@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="murim-build" content="20261205a">
+<html lang="ko"><head><meta charset="utf-8"><meta name="murim-build" content="20261208a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>무림행</title>
 <meta name="theme-color" content="#E2DED3">
@@ -4506,7 +4506,7 @@ function weatherOf(region,day=dayKey()){const R=seeded(day*131+[...region].reduc
   const opts=[["sun",4],["cloud",3],["rain",2.5],["fog",1.5],["wind",2],...(winter&&SNOWY.includes(region)?[["snow",2.5]]:[])],tot=opts.reduce((a,x)=>a+x[1],0);let r=R()*tot;for(const [k,w] of opts){if((r-=w)<0)return k}return "sun"}
 const fishName=k=>FISHDB[k]?.[0]||FISH_JUNK[k]?.[0]||k, fishPrice=k=>FISHDB[k]?.[1]||0;
 const FISH_DAY=5;
-const fishBase=h=>FISH_DAY+(furnLv(h,"pond")||0)+(happenHere("fishing",h.loc)?2:0);
+const fishBase=h=>FISH_DAY+(homeManor(h).pond||0)+(happenHere("fishing",h.loc)?2:0);
 /* 미끼 더 사기: 오늘 횟수를 다 쓰면 은자로 한 번씩 더 던진다. 300냥부터 살 때마다 두 배, 자정에 초기화. 산 미끼는 30% 확률로 줄이 끊긴다 */
 const FISH_BUY=300,FISH_SNAP=.3;
 const fishBought=h=>h.fishBuy?.day===dayKey()?h.fishBuy.n:0,fishBuyCost=h=>Math.round(FISH_BUY*2**fishBought(h)*(1-(manorBonus(h).fishBuyP||0)/100));
@@ -7653,7 +7653,7 @@ const dailyBox=h=>h&&h.sect?fortLine(h)+festBox(h)+attBox(h):"";
 const VPET_XP=2,VPET_BOND=3;
 const vplayOf=h=>h?.vplay?.day===dayKey()?structuredClone(h.vplay):{day:dayKey(),tea:0,pet:[]};
 const visitDocId=host=>`${host}__${myId()}`.replace(/[^A-Za-z0-9_-]/g,"").slice(0,120);
-function visitTea(host){const o=heroById(host);if(!o||host===myId()||!myVisitToday(host)||!furnLv(o,"teatable"))return;const h=structuredClone(me),V=vplayOf(h);
+function visitTea(host){const o=heroById(host);if(!o||host===myId()||!myVisitToday(host)||!homeManor(o).teatable)return;const h=structuredClone(me),V=vplayOf(h);
   if(V.tea){toast("오늘은 이미 차를 얻어 마셨다.");return}const it=Math.random()<.5?"longjing":"puer";V.tea=1;h.vplay=V;h.items=h.items||{};h.items[it]=(h.items[it]||0)+1;
   addLog(h,`${josa(o.name,"의")} 장원 차탁에서 ${josa(ITEMS[it][0],"을")} 한 잔 얻어 마시고, 한 봉지 싸 왔다.`);save(h);toast(`${ITEMS[it][0]} +1 · ${ITEMS[it][1]}`);paintManor()}
 let vpetBusy=false;
@@ -7663,7 +7663,7 @@ async function visitPet(host){const o=heroById(host);if(vpetBusy||mode!=="db"||!
   try{await db.doc("visits/"+id).set(v);visits[id]={...v,id}}catch(e){vpetBusy=false;toast("먹이를 주지 못했어요. 잠시 뒤 다시 해 주세요.");return}vpetBusy=false;
   const h=structuredClone(me),V=vplayOf(h),P=PETS[o.pet.k];h.items.herb=Math.max(0,(h.items.herb||0)-1);V.pet.push(host);h.vplay=V;const b=addBond(h,host,VPET_BOND);
   addLog(h,`${josa(o.name,"의")} 장원에서 ${P.n}에게 약초를 먹였다. (인연 +${b})`);save(h);toast(`${josa(P.n,"이")} 약초를 받아먹었다 · 인연 +${b}`);paintManor()}
-function visitPlayBox(o){const V=vplayOf(me),tea=furnLv(o,"teatable")>0,P=o.pet&&PETS[o.pet.k],fed=V.pet.includes(o._id),herb=me.items?.herb||0;
+function visitPlayBox(o){const V=vplayOf(me),tea=(homeManor(o).teatable||0)>0,P=o.pet&&PETS[o.pet.k],fed=V.pet.includes(o._id),herb=me.items?.herb||0;
   if(!tea&&!P)return `<p class="note" style="margin:6px 0 0">차탁이나 영수가 있는 장원에서는 놀다 갈 수 있다.</p>`;
   return `<div class="vplay"><div class="label" style="margin:12px 0 6px">놀다 가기</div>
     ${tea?`<div class="vrow"><div><b>차 얻어 마시기</b><span>${V.tea?"오늘은 이미 얻어 마셨다 (하루 한 번, 어느 장원에서든)":"차탁에서 용정차나 보이차 한 봉지를 얻는다"}</span></div><button class="btn sm" type="button" id="isoTea" ${V.tea?"disabled":""}>마신다</button></div>`:""}
