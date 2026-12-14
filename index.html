@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="murim-build" content="20261209d">
+<html lang="ko"><head><meta charset="utf-8"><meta name="murim-build" content="20261215a">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>무림행</title>
 <meta name="theme-color" content="#E2DED3">
@@ -3497,7 +3497,7 @@ const anyRel=(h,r)=>others.some(o=>o._id&&!String(o._id).startsWith("fake-")&&(P
 const TITLES=[
   /* 기행 */
   {id:"gh1",g:"기행",n:"기행가",hint:"기행 하나를 끝까지 마친다",ok:h=>cnt(h,"gh")>=1},
-  {id:"gh2",g:"기행",n:"천하주유",hint:"기행을 네 번 끝까지 마친다",ok:h=>cnt(h,"gh")>=4},
+  {id:"gh2",g:"기행",n:"기담 수집가",hint:"기행을 네 번 끝까지 마친다",ok:h=>cnt(h,"gh")>=4},
   {id:"gh3",g:"기행",n:"전기의 주인공",hint:"기행을 빛나는 끝으로 세 번 마친다",ok:h=>cnt(h,"ghbest")>=3},
   /* 절기 */
   {id:"ilil1",g:"절기",n:"다정한 협객",hint:"일일절에 꿀막대를 11개 이상 건넨다",ok:h=>(h.ilil?.give||0)>=11},
@@ -5676,7 +5676,7 @@ function leatherRows(h){return Object.entries(LEATHER).map(([slot,R])=>{const g=
    사건을 마치거나 채집·사냥을 하다 보면 드물게 보물지도가 나온다. 지도에 그려진 지역에 가서 지도를 펴면 고묘에 들어간다.
    고묘는 3×3 방. 입구(아래 가운데)에서 네 걸음을 걷는다. 혼자 또는 무리와 셋까지. 갈 길은 다수결, 10초 안에 아무도 안 고르면 운에 맡긴다.
    판은 동행 소굴과 같은 곳(lairs/)에 둔다. kind:"tomb" 이고 상태 이름이 달라 소굴 쪽에서는 보이지 않는다 */
-const TMAP_MAX=5,TOMB_MAX=3,TOMB_STEPS=4,TOMB_WAIT=10e3;
+const TMAP_MAX=5,TOMB_MAX=3,tombCap=T=>tombN(T)>=4?4:TOMB_MAX,TOMB_STEPS=4,TOMB_WAIT=10e3;
 /* 고묘 크기: 3×3이 대부분. 드물게 4×4(2%, 다섯 걸음), 아주 드물게 5×5(0.3%, 여덟 걸음). 큰 고묘일수록 보물이 크다 */
 const TOMB_SIZE={3:{steps:4,p:0,n:"고묘",rest:{gold:1,trap:2,gather:2,relic:1,guard:1,tunnel:1}},
   4:{steps:5,p:.02,n:"큰 고묘",rest:{gold:1,trap:4,gather:3,relic:2,guard:2,tunnel:1,none:2}},
@@ -5693,7 +5693,7 @@ function tmapDrop(h,ch){if(Math.random()>=ch)return "";const regs=Object.keys(RE
   return n>3?`보물지도를 얻었다!! 지도가 유난히 크다 — ${REGIONS[r].n}의 ${TOMB_SIZE[n].n} (${n}×${n})`:`보물지도를 얻었다! (${REGIONS[r].n}의 고묘)`}
 let tombs={},tombBusy=false,tombMsg=null;
 const myTomb=()=>me?.tomb?(lairRuns[me.tomb]?.kind==="tomb"?lairRuns[me.tomb]:null):null;
-const tombInvites=()=>Object.values(lairRuns).filter(T=>T.kind==="tomb"&&T.status==="tlobby"&&(T.invitees||[]).includes(myId())&&!T.members.includes(myId())&&!(me?.tombNo||{})[T.id]&&Date.now()-(T.updated||0)<10*60e3);
+const tombInvites=()=>Object.values(lairRuns).filter(T=>T.kind==="tomb"&&T.status==="tlobby"&&T.members.length<tombCap(T)&&(T.invitees||[]).includes(myId())&&!T.members.includes(myId())&&!(me?.tombNo||{})[T.id]&&Date.now()-(T.updated||0)<10*60e3);
 const tombAlive=T=>T.members.filter(id=>(T.hp?.[id]??100)>0);
 const tombNb=(p,n=3)=>{const r=Math.floor(p/n),c=p%n,o=[];if(r>0)o.push([p-n,"위"]);if(c>0)o.push([p-1,"왼쪽"]);if(c<n-1)o.push([p+1,"오른쪽"]);if(r<n-1)o.push([p+n,"아래"]);return o};
 async function tombEdit(id,check,fn){if(tombBusy)return false;tombBusy=true;
@@ -5707,7 +5707,7 @@ function tombOpen(mapId,withParty){const h=structuredClone(me),m=tmapsOf(h).find
   {const far=n===5?4:n===4?3:0,dist=q=>Math.abs(Math.floor(q/n)-Math.floor(door/n))+Math.abs(q%n-door%n),g=cells.indexOf("gold");
     if(dist(g)<far){const ok=cells.map((c,i)=>i).filter(i=>cells[i]!=="door"&&dist(i)>=far),t=ok[Math.floor(R()*ok.length)];[cells[g],cells[t]]=[cells[t],cells[g]]}}
   const gold=cells.indexOf("gold");
-  const inv=withParty&&mode==="db"?realMates().slice(0,TOMB_MAX-1).map(o=>o._id):[],id="tomb-"+myId().replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)+"-"+Date.now().toString(36);
+  const inv=withParty&&mode==="db"?realMates().map(o=>o._id):[],id="tomb-"+myId().replace(/[^A-Za-z0-9_-]/g,"").slice(0,40)+"-"+Date.now().toString(36);
   const T={id,kind:"tomb",status:inv.length?"tlobby":"twalk",owner:myId(),ownerName:h.name,region:m.r,mapId:m.id,invitees:inv,members:[myId()],names:{[myId()]:h.name},realm:h.realm,
     n,cells,pos:door,seen:[door],step:0,max:Z.steps,votes:{},deadline:inv.length?0:sNow()+TOMB_WAIT,hp:{[myId()]:100},hint:gold%n%3,hx:gold,
     loot:{silver:0,stone:0,mats:{},herb:0,clue:0,gold:0,guard:0},log:[{k:"sec",x:`${REGIONS[m.r].n}의 ${Z.n}${n>3?` · ${n}×${n}`:""}`},{k:"amb",x:`${n===5?"산 하나가 통째로 무덤이다. ":n===4?"여느 고묘보다 훨씬 넓다. ":""}지도에 그려진 바위 틈을 밀자 오래 닫혀 있던 돌문이 열렸다. 지도에는 보물이 묻힌 방에 붉은 X가 그려져 있다. 함정이 어디 있는지는 지도에 없다.`}],created:Date.now()};
@@ -5715,8 +5715,8 @@ function tombOpen(mapId,withParty){const h=structuredClone(me),m=tmapsOf(h).find
   h.tmaps=tmapsOf(h).filter(x=>x.id!==m.id);h.tomb=id;bump(h,"tomb");addLog(h,`${REGIONS[m.r].n}에서 보물지도를 펴고 ${Z.n}에 들어섰다.${inv.length?" 무리를 불렀다.":""}`);
   tombMsg=null;LS.set(id,T);save(h);if(tab!=="world"){tab="world";try{localStorage.setItem("murim-tab",tab)}catch(e){}}render()}
 async function tombJoin(id){if(activity(me)){toast(`${busyText[activity(me)]} 합류할 수 없다.`);return}
-  const ok=await tombEdit(id,T=>T.status==="tlobby"&&T.members.length<TOMB_MAX&&!T.members.includes(myId()),T=>{T.members.push(myId());T.names[myId()]=me.name;T.hp[myId()]=100;T.log.push({k:"amb",x:`${josa(me.name,"이")} 고묘 어귀에 합류했다.`});
-    if(T.members.length>=Math.min(TOMB_MAX,1+(T.invitees||[]).length))tombGo(T)});
+  const ok=await tombEdit(id,T=>T.status==="tlobby"&&T.members.length<tombCap(T)&&!T.members.includes(myId()),T=>{T.members.push(myId());T.names[myId()]=me.name;T.hp[myId()]=100;T.log.push({k:"amb",x:`${josa(me.name,"이")} 고묘 어귀에 합류했다.`});
+    if(T.members.length>=Math.min(tombCap(T),1+(T.invitees||[]).length))tombGo(T)});
   if(!ok){toast("이미 출발했거나 자리가 찼어요.");return}const h=structuredClone(me);h.tomb=id;addLog(h,`${josa(heroById(lairRuns[id]?.owner)?.name||"동행","을")} 따라 고묘에 들어섰다.`);save(h)}
 function tombNo(id){const h=structuredClone(me);h.tombNo={...(h.tombNo||{}),[id]:1};save(h)}
 function tombGo(T){T.status="twalk";T.step=0;T.votes={};T.deadline=sNow()+TOMB_WAIT;T.log.push({k:"amb",x:`${T.members.length}명이 횃불을 들고 입구 방에 들어섰다. ${stepTxt(T.max)} 안에 보물을 찾아 나와야 한다.`})}
@@ -5786,7 +5786,7 @@ function tombView(){const T=myTomb(),h=me;
   const feed=`<div class="feedwrap" style="margin:12px -16px 0"><ul class="feed" id="tombFeed">${T.log.map(battleLine).join("")}</ul></div>`;
   const who=T.members.map(id=>`<span class="tmem ${(T.hp?.[id]??100)<=0?"ko":""}">${esc(T.names?.[id]||"동행")} <small>${T.hp?.[id]??100}</small></span>`).join("");
   if(T.status==="tlobby"){const isO=T.owner===myId();return `<section class="tomb"><div class="label">${TOMB_SIZE[tombN(T)].n} 어귀 · ${REGIONS[T.region].n}${tombN(T)>3?` · ${tombN(T)}×${tombN(T)}`:""}</div>
-    <p>${isO?"무리를 불렀다. 합류를 기다리거나 바로 들어갈 수 있다.":`${josa(esc(T.ownerName),"이")} 들어가기를 기다리는 중이다.`} 함께 갈 사람 ${T.members.length}/${TOMB_MAX}</p><div class="tmems">${who}</div>
+    <p>${isO?"무리를 불렀다. 합류를 기다리거나 바로 들어갈 수 있다.":`${josa(esc(T.ownerName),"이")} 들어가기를 기다리는 중이다.`} 함께 갈 사람 ${T.members.length}/${tombCap(T)}</p><div class="tmems">${who}</div>
     <div class="row" style="margin-top:10px">${isO?`<button class="btn sealb" type="button" id="tombStart">들어간다</button>`:""}<button class="btn ghost" type="button" id="tombLeave">${isO?"문을 닫는다 (지도 돌려받기)":"빠진다"}</button></div></section>`}
   if(T.status==="twalk"){const mine=(T.hp?.[myId()]??100)>0,voted=T.votes?.[myId()]!=null;
     return `<section class="tomb live"><div class="label">${TOMB_SIZE[tombN(T)].n} · ${REGIONS[T.region].n}${tombN(T)>3?` · ${tombN(T)}×${tombN(T)}`:""} · ${T.step}/${T.max}걸음${(()=>{const d=T.max-TOMB_SIZE[tombN(T)].steps;return d>0?` <span class="tstepx">비밀 통로 +${d}</span>`:d<0?` <span class="tstepx">모래 함정 ${d}</span>`:""})()}</div><div class="tmems">${who}</div>
@@ -5797,7 +5797,7 @@ function tombView(){const T=myTomb(),h=me;
     <div class="row" style="margin-top:10px"><button class="btn sealb" type="button" id="tombClaim">챙긴 것을 나눠 갖는다</button></div><p class="note">함께 들어간 사람은 모두 같은 몫을 받는다 (기절했으면 절반).</p></section>`;
   return `<section class="tomb"><div class="label">고묘</div><p class="note">닫힌 고묘다.</p><button class="btn ghost" type="button" id="tombLeave">나온다</button></section>`}
 function tombTop(h){let out="";if(h.tomb)out+=tombView();
-  if(!h.tomb){for(const T of tombInvites())out+=`<section class="tomb tinv"><div class="label">고묘도굴 초대</div><p><b>${esc(T.ownerName)}</b>${pj(T.ownerName,"이")} ${REGIONS[T.region].n}의 ${TOMB_SIZE[tombN(T)].n}${tombN(T)>3?`(${tombN(T)}×${tombN(T)})`:""}에 함께 들어가자고 한다. (${T.members.length}/${TOMB_MAX}) 동행은 어디에 있든 따라 들어간다.</p>
+  if(!h.tomb){for(const T of tombInvites())out+=`<section class="tomb tinv"><div class="label">고묘도굴 초대</div><p><b>${esc(T.ownerName)}</b>${pj(T.ownerName,"이")} ${REGIONS[T.region].n}의 ${TOMB_SIZE[tombN(T)].n}${tombN(T)>3?`(${tombN(T)}×${tombN(T)})`:""}에 함께 들어가자고 한다. (${T.members.length}/${tombCap(T)}) 동행은 어디에 있든 따라 들어간다.</p>
     <div class="row"><button class="btn sealb" type="button" data-tjoin="${T.id}">합류한다</button><button class="btn ghost" type="button" data-tno="${T.id}">거절한다</button></div></section>`}
   if(tombMsg&&!h.tomb)out+=`<div class="fishpond" style="margin-top:12px"><span>${esc(tombMsg)}</span></div>`;return out}
 function tmapBox(h){const L=tmapsOf(h);if(!L.length)return "";
